@@ -86,13 +86,18 @@ jobs:
 
           $run = Start-Process $app.FullName -PassThru
           Start-Sleep 12
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
+          (New-Object -ComObject WScript.Shell).AppActivate($run.Id) | Out-Null; Start-Sleep 2
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $shot = New-Object System.Drawing.Bitmap $area.Width, $area.Height
           [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size)
           $shot.Save("$pwd\check\app.png")
           [System.Drawing.Icon]::ExtractAssociatedIcon($app.FullName).ToBitmap().Save("$pwd\check\icon.png")
-          if ($run.HasExited) { throw "The app closed by itself with $($run.ExitCode)" }
+          if ($run.HasExited) {
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error' } -MaxEvents 1 -ErrorAction SilentlyContinue | Format-List Message
+            throw "The app closed by itself with $($run.ExitCode)"
+          }
           Stop-Process $run
 
           Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile pluginval.zip

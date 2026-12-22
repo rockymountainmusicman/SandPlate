@@ -277,6 +277,10 @@ void PlateView::draw (const Buffers& b, juce::Colour wash, float dens, float dar
 
 void PlateView::newOpenGLContextCreated()
 {
+    // Without a graphics driver (a remote desktop, a virtual machine) Windows hands out OpenGL 1.1, where these functions don't exist.
+    GLint major = 0, minor = 0; glGetIntegerv (GL_MAJOR_VERSION, &major); glGetIntegerv (GL_MINOR_VERSION, &minor); juce::ignoreUnused (glGetError());
+    if (major * 10 + minor < 32 || glCreateShader == nullptr || glGenVertexArrays == nullptr) { failed = true; return; }
+
     auto make = [this] (const char* v, const char* f) { auto p = std::make_unique<juce::OpenGLShaderProgram> (context); if (! (p->addVertexShader (v) && p->addFragmentShader (f) && p->link())) { DBG (p->getLastError()); p.reset(); } return p; };
     solid = make (solidVertex, solidFragment); dots = make (dotVertex, dotFragment);
     if (solid == nullptr || dots == nullptr) { failed = true; return; }
