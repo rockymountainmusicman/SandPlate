@@ -69,3 +69,40 @@ jobs:
             dist/SandPlate-Setup.exe
             dist/VST3
             dist/SandPlate-Linux.tar.gz
+
+      # the built installer on a real Windows: install, host the plugin in pluginval, open the app, take its picture
+      - name: Check the installed plugin and app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          New-Item -ItemType Directory -Force check | Out-Null
+          $setup = Start-Process dist\SandPlate-Setup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "The installer stopped with $($setup.ExitCode)" }
+          $vst3 = Get-ChildItem "$env:CommonProgramFiles\VST3" -Recurse -Directory -Filter 'Sand Plate.vst3' | Select-Object -First 1
+          $app = Get-ChildItem $env:ProgramFiles, $env:LOCALAPPDATA -Recurse -File -Filter 'Sand Plate.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $vst3 -or -not $app) { throw 'The installer left out the plugin or the app' }
+          "$($vst3.FullName)`n$($app.FullName)"
+
+          $run = Start-Process $app.FullName -PassThru
+          Start-Sleep 12
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $shot = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+          [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size)
+          $shot.Save("$pwd\check\app.png")
+          [System.Drawing.Icon]::ExtractAssociatedIcon($app.FullName).ToBitmap().Save("$pwd\check\icon.png")
+          if ($run.HasExited) { throw "The app closed by itself with $($run.ExitCode)" }
+          Stop-Process $run
+
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip pluginval
+          $test = Start-Process pluginval\pluginval.exe -ArgumentList '--strictness-level', '10', '--validate-in-process', '--validate', "`"$($vst3.FullName)`"" -NoNewWindow -Wait -PassThru -RedirectStandardOutput check\pluginval.txt
+          Get-Content check\pluginval.txt -Tail 30
+          if ($test.ExitCode -ne 0) { throw "pluginval stopped with $($test.ExitCode)" }
+
+      - uses: actions/upload-artifact@v6
+        if: always() && runner.os == 'Windows'
+        with:
+          name: check-Windows
+          path: check
