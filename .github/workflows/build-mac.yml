@@ -49,7 +49,7 @@ jobs:
         run: |
           mkdir -p check
           sudo installer -pkg dist/SandPlate-Mac.pkg -target /
-          app="/Applications/uFx Audio/Sand Plate.app"; vst3="/Library/Audio/Plug-Ins/VST3/uFx Audio/Sand Plate.vst3"
+          app="/Applications/Umberfield Audio/Sand Plate.app"; vst3="/Library/Audio/Plug-Ins/VST3/Umberfield Audio/Sand Plate.vst3"
           ls -d "$app" "$vst3" "/Library/Audio/Plug-Ins/Components/Sand Plate.component"
 
           "$app/Contents/MacOS/Sand Plate" & pid=$!

@@ -1,6 +1,6 @@
 # Sand Plate
 
-A tremolo and phase effect that happens in space. A VST3, Audio Unit (Mac) and standalone app by uFx.
+A tremolo and phase effect that happens in space. A VST3, Audio Unit (Mac) and standalone app by Umberfield.
 
 A normal tremolo turns the whole sound up and down together. Sand Plate cuts it into 24 slices, and each slice shakes a brass
 plate in its own pattern. Two horns travel over the plate, one for each ear. A horn hears a slice loudly where the plate is
@@ -23,7 +23,7 @@ the computer has no working OpenGL 3.2.
 * **Mix**, **Output**. Loudness is corrected from the settings, not by following the sound, so it doesn't pump. Adds no latency to report.
 
 ## Presets
-Eleven factory presets, and your own in `Documents / uFx Presets / Sand Plate`.
+Eleven factory presets, and your own in `Documents / Umberfield Presets / Sand Plate`.
 
 ## Build
 ```
@@ -35,4 +35,4 @@ GitHub Actions builds the Windows, Mac and Linux installers on every push. JUCE 
 app has ASIO without a separate SDK. JUCE is AGPLv3 or commercial; see juce.com. The ASIO headers have Steinberg's own terms.
 Fonts: Old Standard TT and Barlow, SIL Open Font License (texts in `assets`).
 
-Every uFx Audio installer brings the shared uFx Uninstaller. This one's product list is version 1.0.1, which adds Sand Plate.
+Every Umberfield Audio installer brings the shared Umberfield Uninstaller. This one's product list is version 1.0.1, which adds Sand Plate.
