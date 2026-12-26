@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "bookends/BookendsStrip.h"
 
 namespace
 {
@@ -45,7 +46,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SandPlateProcessor::createLa
 SandPlateProcessor::SandPlateProcessor()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true)
                                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, nullptr, "SANDPLATE", createLayout())
+      apvts (*this, nullptr, "SANDPLATE", umberfield::Bookends::with (createLayout()))
 {
     auto p = [this] (const char* id) { return apvts.getRawParameterValue (id); };
     pSpeedL = p ("l_speed"); pSyncL = p ("l_sync"); pDivL = p ("l_div"); pLx = p ("l_x"); pLy = p ("l_y");
@@ -63,6 +64,7 @@ bool SandPlateProcessor::isBusesLayoutSupported (const BusesLayout& b) const
 
 void SandPlateProcessor::prepareToPlay (double sampleRate, int)
 {
+    bookends.prepare (sampleRate);
     engine.prepare (sampleRate);
     wetL.assign (1024, 0.0f); wetR.assign (1024, 0.0f);
     const bool off = pBypass->load() > 0.5f;
@@ -79,6 +81,7 @@ double SandPlateProcessor::divisionBeats (int i, double bar) const
 
 void SandPlateProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
+    const auto bookended = bookends.around (buffer);
     juce::ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples(), ins = getMainBusNumInputChannels(), outs = juce::jmin (2, getMainBusNumOutputChannels(), buffer.getNumChannels());
     if (n == 0 || outs == 0) return;
@@ -170,7 +173,7 @@ void SandPlateProcessor::applyFactory (int index)
 {
     if (! juce::isPositiveAndBelow (index, (int) factory().size())) return;
     const juce::StringArray keep { "output", "input", "bypass" };
-    for (auto* q : getParameters())
+    for (auto* q : umberfield::Bookends::others (getParameters()))
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*> (q))
             if (! keep.contains (r->paramID))
             {
@@ -187,9 +190,10 @@ void SandPlateProcessor::getStateInformation (juce::MemoryBlock& d)
 
 void SandPlateProcessor::setStateInformation (const void* data, int size)
 {
+    bookends.off();   // songs from before Bookends open without it
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (apvts.state.getType())) apvts.replaceState (juce::ValueTree::fromXml (*xml));
 }
 
-juce::AudioProcessorEditor* SandPlateProcessor::createEditor() { return new SandPlateEditor (*this); }
+juce::AudioProcessorEditor* SandPlateProcessor::createEditor() { return umberfield::withBookends (new SandPlateEditor (*this), apvts); }
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new SandPlateProcessor(); }

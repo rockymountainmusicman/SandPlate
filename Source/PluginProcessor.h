@@ -1,6 +1,7 @@
 #pragma once
 #include "dsp/PlateDsp.h"
 #include <juce_audio_utils/juce_audio_utils.h>
+#include "bookends/Bookends.h"
 
 class SandPlateProcessor : public juce::AudioProcessor
 {
@@ -42,6 +43,7 @@ public:
     Picture picture;
 
     juce::AudioProcessorValueTreeState apvts;
+    umberfield::Bookends bookends { *this, apvts };   // the pedal's booster and Fetzer Valve, around the whole plugin
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
